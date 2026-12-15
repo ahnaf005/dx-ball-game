@@ -1,3 +1,5 @@
+import type { BrickColor, Star } from './types'
+
 export const CANVAS_WIDTH = 900
 export const CANVAS_HEIGHT = 540
 
@@ -19,7 +21,7 @@ export const BRICK_OFFSET_LEFT = 45
 
 export const INITIAL_LIVES = 3
 
-export const BRICK_COLORS = [
+export const BRICK_COLORS: readonly BrickColor[] = [
   { light: '#fb7185', dark: '#e11d48' },
   { light: '#f97316', dark: '#ea580c' },
   { light: '#facc15', dark: '#ca8a04' },
@@ -28,7 +30,7 @@ export const BRICK_COLORS = [
   { light: '#a78bfa', dark: '#7c3aed' },
 ]
 
-export const BACKGROUND_STARS = [
+export const BACKGROUND_STARS: readonly Star[] = [
   { x: 90, y: 60, radius: 1.6, alpha: 0.6, color: '#f8fafc' },
   { x: 188, y: 112, radius: 2.1, alpha: 0.45, color: '#93c5fd' },
   { x: 322, y: 84, radius: 1.4, alpha: 0.4, color: '#fde68a' },

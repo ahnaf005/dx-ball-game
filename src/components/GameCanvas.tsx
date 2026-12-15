@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { getTopScores, saveScore } from '../appwrite'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { getTopScores, saveScore, type ScoreEntry } from '../appwrite'
 import {
   BACKGROUND_STARS,
   BRICK_COLORS,
@@ -15,11 +15,49 @@ import {
   normalize,
   reflectBallFromPaddle,
 } from '../game/physics'
+import type { GameState } from '../game/types'
 
-const clampPaddle = (state) =>
+type MovementKey = 'ArrowLeft' | 'ArrowRight' | 'a' | 'd' | 'A' | 'D'
+
+interface HudState {
+  score: number
+  lives: number
+  levelCleared: boolean
+  isPlaying: boolean
+  isGameOver: boolean
+  bricksLeft: number
+}
+
+interface NamePromptState {
+  isOpen: boolean
+  outcome: string
+  score: number
+}
+
+interface LeaderboardStatus {
+  loading: boolean
+  error: string
+}
+
+interface SaveStatus {
+  saving: boolean
+  error: string
+}
+
+const getErrorMessage = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback
+
+const clampPaddle = (state: GameState): number =>
   clamp(state.paddle.x, 0, CANVAS_WIDTH - state.paddle.width)
 
-const drawRoundedRect = (ctx, x, y, width, height, radius) => {
+const drawRoundedRect = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+): void => {
   ctx.beginPath()
   ctx.moveTo(x + radius, y)
   ctx.arcTo(x + width, y, x + width, y + height, radius)
@@ -29,17 +67,17 @@ const drawRoundedRect = (ctx, x, y, width, height, radius) => {
   ctx.closePath()
 }
 
-const initialPromptState = {
+const initialPromptState: NamePromptState = {
   isOpen: false,
   outcome: '',
   score: 0,
 }
 
 function GameCanvas() {
-  const canvasRef = useRef(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const animationFrameRef = useRef(0)
   const lastTimeRef = useRef(0)
-  const keysRef = useRef({
+  const keysRef = useRef<Record<MovementKey, boolean>>({
     ArrowLeft: false,
     ArrowRight: false,
     a: false,
@@ -47,9 +85,9 @@ function GameCanvas() {
     A: false,
     D: false,
   })
-  const gameRef = useRef(createInitialState())
+  const gameRef = useRef<GameState>(createInitialState())
 
-  const [hud, setHud] = useState(() => ({
+  const [hud, setHud] = useState<HudState>(() => ({
     score: 0,
     lives: INITIAL_LIVES,
     levelCleared: false,
@@ -57,14 +95,14 @@ function GameCanvas() {
     isGameOver: false,
     bricksLeft: BRICK_ROWS * createBrickField().columns,
   }))
-  const [leaderboard, setLeaderboard] = useState([])
-  const [leaderboardStatus, setLeaderboardStatus] = useState({
+  const [leaderboard, setLeaderboard] = useState<ScoreEntry[]>([])
+  const [leaderboardStatus, setLeaderboardStatus] = useState<LeaderboardStatus>({
     loading: true,
     error: '',
   })
-  const [namePrompt, setNamePrompt] = useState(initialPromptState)
+  const [namePrompt, setNamePrompt] = useState<NamePromptState>(initialPromptState)
   const [playerName, setPlayerName] = useState('')
-  const [saveStatus, setSaveStatus] = useState({
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>({
     saving: false,
     error: '',
   })
@@ -79,16 +117,34 @@ function GameCanvas() {
     } catch (error) {
       setLeaderboardStatus({
         loading: false,
-        error: error.message || 'Could not load leaderboard.',
+        error: getErrorMessage(error, 'Could not load leaderboard.'),
       })
     }
   }
 
   useEffect(() => {
-    refreshLeaderboard()
+    let cancelled = false
+
+    getTopScores(3)
+      .then((scores) => {
+        if (cancelled) return
+        setLeaderboard(scores)
+        setLeaderboardStatus({ loading: false, error: '' })
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setLeaderboardStatus({
+          loading: false,
+          error: getErrorMessage(error, 'Could not load leaderboard.'),
+        })
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  const openNamePrompt = (outcome, score) => {
+  const openNamePrompt = (outcome: string, score: number) => {
     setPlayerName('')
     setSaveStatus({ saving: false, error: '' })
     setNamePrompt({
@@ -105,7 +161,9 @@ function GameCanvas() {
   }
 
   useEffect(() => {
-    const handleKeyDown = (event) => {
+    const isMovementKey = (key: string): key is MovementKey => key in keysRef.current
+
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === ' ' || event.code === 'Space') {
         event.preventDefault()
         const game = gameRef.current
@@ -128,13 +186,13 @@ function GameCanvas() {
         }
       }
 
-      if (event.key in keysRef.current) {
+      if (isMovementKey(event.key)) {
         keysRef.current[event.key] = true
       }
     }
 
-    const handleKeyUp = (event) => {
-      if (event.key in keysRef.current) {
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (isMovementKey(event.key)) {
         keysRef.current[event.key] = false
       }
     }
@@ -155,7 +213,7 @@ function GameCanvas() {
       return undefined
     }
 
-    const handlePointerMove = (event) => {
+    const handlePointerMove = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       const scaleX = CANVAS_WIDTH / rect.width
       const pointerX = (event.clientX - rect.left) * scaleX
@@ -188,9 +246,9 @@ function GameCanvas() {
       return undefined
     }
 
-    const updateHud = (game) => {
+    const updateHud = (game: GameState) => {
       setHud((current) => {
-        const next = {
+        const next: HudState = {
           score: game.score,
           lives: game.lives,
           levelCleared: game.levelCleared,
@@ -214,7 +272,7 @@ function GameCanvas() {
       })
     }
 
-    const draw = (game) => {
+    const draw = (game: GameState) => {
       ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
 
       const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT)
@@ -325,7 +383,7 @@ function GameCanvas() {
       }
     }
 
-    const advanceBall = (game, dt) => {
+    const advanceBall = (game: GameState, dt: number) => {
       const distance = Math.max(Math.abs(game.ball.vx * dt), Math.abs(game.ball.vy * dt))
       const steps = Math.max(1, Math.ceil(distance / game.ball.radius))
       const stepDt = dt / steps
@@ -410,7 +468,7 @@ function GameCanvas() {
       }
     }
 
-    const update = (deltaSeconds) => {
+    const update = (deltaSeconds: number) => {
       const game = gameRef.current
       const moveLeft = keysRef.current.ArrowLeft || keysRef.current.a || keysRef.current.A
       const moveRight =
@@ -440,7 +498,7 @@ function GameCanvas() {
       updateHud(game)
     }
 
-    const frame = (time) => {
+    const frame = (time: number) => {
       if (!lastTimeRef.current) {
         lastTimeRef.current = time
       }
@@ -475,7 +533,7 @@ function GameCanvas() {
     })
   }
 
-  const handleSaveScore = async (event) => {
+  const handleSaveScore = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     const trimmedName = playerName.trim()
@@ -496,7 +554,7 @@ function GameCanvas() {
     } catch (error) {
       setSaveStatus({
         saving: false,
-        error: error.message || 'Could not save your score.',
+        error: getErrorMessage(error, 'Could not save your score.'),
       })
     }
   }

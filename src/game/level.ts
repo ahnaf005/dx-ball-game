@@ -16,9 +16,10 @@ import {
   PADDLE_WIDTH,
   PADDLE_SPEED,
 } from './config'
+import type { Brick, GameState, Paddle } from './types'
 
-export const createBrickField = () => {
-  const bricks = []
+export const createBrickField = (): { bricks: Brick[]; columns: number } => {
+  const bricks: Brick[] = []
 
   for (let row = 0; row < BRICK_ROWS; row += 1) {
     for (let column = 0; column < BRICK_COLUMNS; column += 1) {
@@ -39,9 +40,9 @@ export const createBrickField = () => {
   return { bricks, columns: BRICK_COLUMNS }
 }
 
-export const createInitialState = () => {
+export const createInitialState = (): GameState => {
   const { bricks } = createBrickField()
-  const paddle = {
+  const paddle: Paddle = {
     x: (CANVAS_WIDTH - PADDLE_WIDTH) / 2,
     y: CANVAS_HEIGHT - 44,
     width: PADDLE_WIDTH,
@@ -69,7 +70,7 @@ export const createInitialState = () => {
   }
 }
 
-export const resetRound = (game) => {
+export const resetRound = (game: GameState): void => {
   game.roundActive = false
   game.paddle.x = (CANVAS_WIDTH - game.paddle.width) / 2
   game.ball.x = game.paddle.x + game.paddle.width / 2

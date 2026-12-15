@@ -1,11 +1,14 @@
-export const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+import type { Ball, Circle, CollisionHit, Paddle, Rect, Vector } from './types'
 
-export const normalize = (x, y) => {
+export const clamp = (value: number, min: number, max: number): number =>
+  Math.max(min, Math.min(max, value))
+
+export const normalize = (x: number, y: number): Vector => {
   const length = Math.hypot(x, y) || 1
   return { x: x / length, y: y / length }
 }
 
-export const circleRectCollision = (circle, rect) => {
+export const circleRectCollision = (circle: Circle, rect: Rect): CollisionHit | null => {
   const closestX = clamp(circle.x, rect.x, rect.x + rect.width)
   const closestY = clamp(circle.y, rect.y, rect.y + rect.height)
   const dx = circle.x - closestX
@@ -17,7 +20,7 @@ export const circleRectCollision = (circle, rect) => {
   }
 
   if (distanceSquared === 0) {
-    const distances = [
+    const distances: { axis: CollisionHit['axis']; value: number; normal: Vector }[] = [
       { axis: 'left', value: Math.abs(circle.x - rect.x), normal: { x: -1, y: 0 } },
       {
         axis: 'right',
@@ -30,7 +33,8 @@ export const circleRectCollision = (circle, rect) => {
         value: Math.abs(circle.y - (rect.y + rect.height)),
         normal: { x: 0, y: 1 },
       },
-    ].sort((a, b) => a.value - b.value)
+    ]
+    distances.sort((a, b) => a.value - b.value)
 
     return {
       normal: distances[0].normal,
@@ -50,7 +54,7 @@ export const circleRectCollision = (circle, rect) => {
   }
 }
 
-export const reflectBallFromPaddle = (ball, paddle, hit) => {
+export const reflectBallFromPaddle = (ball: Ball, paddle: Paddle, hit: CollisionHit): void => {
   const relativeIntersect = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2)
   const clamped = clamp(relativeIntersect, -1, 1)
   const maxBounceAngle = (70 * Math.PI) / 180

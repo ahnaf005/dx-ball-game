@@ -8,4 +8,9 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  server: {
+    // Listen on all interfaces so the dev server running inside WSL
+    // is reachable from the Windows browser at http://localhost:5173
+    host: true,
+  },
 })
