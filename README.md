@@ -4,7 +4,7 @@ A canvas-based DX Ball / Breakout game built with React and Vite.
 
 ## Live Deployment
 
-https://simple-dx-ball-game.vercel.app/
+https://dx-ball-game.vercel.app/
 
 ## Features
 
